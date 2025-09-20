@@ -4,7 +4,16 @@
     "type": "module",
     "scripts": {
         "build": "vite build",
-        "dev": "vite"
+        "dev": "vite",
+        "baileys:start": "node baileys-service-example.js",
+        "baileys:dev": "nodemon baileys-service-example.js"
+    },
+    "dependencies": {
+        "@whiskeysockets/baileys": "^6.6.0",
+        "@hapi/boom": "^10.0.1",
+        "express": "^4.18.2",
+        "cors": "^2.8.5",
+        "dotenv": "^16.3.1"
     },
     "devDependencies": {
         "@tailwindcss/vite": "^4.0.0",
@@ -12,6 +21,7 @@
         "concurrently": "^9.0.1",
         "laravel-vite-plugin": "^2.0.0",
         "tailwindcss": "^4.0.0",
-        "vite": "^7.0.4"
+        "vite": "^7.0.4",
+        "nodemon": "^3.0.1"
     }
 }

@@ -22,6 +22,16 @@ class IntegrationController extends Controller
                     'api_version' => config('services.whatsapp.version'),
                 ]
             ],
+            'baileys' => [
+                'name' => 'Baileys WhatsApp',
+                'status' => $this->checkBaileysStatus(),
+                'config' => [
+                    'service_url' => config('services.baileys.service_url'),
+                    'api_key' => config('services.baileys.api_key'),
+                    'session_name' => config('services.baileys.session_name'),
+                    'enabled' => config('services.baileys.enabled'),
+                ]
+            ],
             'storage' => [
                 'name' => 'File Storage',
                 'status' => $this->checkStorageStatus(),
@@ -55,12 +65,42 @@ class IntegrationController extends Controller
             ])->get('https://graph.facebook.com/v' . config('services.whatsapp.version') . '/' . config('services.whatsapp.phone_number_id'));
 
             if ($response->successful()) {
-                return response()->json(['status' => 'success', 'message' => 'WhatsApp API connection successful']);
+                return response()->json(['success' => true, 'message' => 'WhatsApp API connection successful']);
             } else {
-                return response()->json(['status' => 'error', 'message' => 'WhatsApp API connection failed: ' . $response->body()]);
+                return response()->json(['success' => false, 'message' => 'WhatsApp API connection failed: ' . $response->body()]);
             }
         } catch (\Exception $e) {
-            return response()->json(['status' => 'error', 'message' => 'WhatsApp API connection failed: ' . $e->getMessage()]);
+            return response()->json(['success' => false, 'message' => 'WhatsApp API connection failed: ' . $e->getMessage()]);
+        }
+    }
+
+    public function testBaileys(Request $request)
+    {
+        try {
+            $serviceUrl = config('services.baileys.service_url', 'http://localhost:3000');
+            $apiKey = config('services.baileys.api_key');
+            
+            if (empty($apiKey)) {
+                return response()->json(['success' => false, 'message' => 'Baileys API key not configured']);
+            }
+
+            $response = Http::withHeaders([
+                'Authorization' => 'Bearer ' . $apiKey,
+                'Content-Type' => 'application/json',
+            ])->timeout(10)->get($serviceUrl . '/api/status');
+
+            if ($response->successful()) {
+                $data = $response->json();
+                return response()->json([
+                    'success' => true, 
+                    'message' => 'Baileys service connection successful',
+                    'data' => $data
+                ]);
+            } else {
+                return response()->json(['success' => false, 'message' => 'Baileys service connection failed: ' . $response->body()]);
+            }
+        } catch (\Exception $e) {
+            return response()->json(['success' => false, 'message' => 'Baileys service connection failed: ' . $e->getMessage()]);
         }
     }
 
@@ -75,12 +115,12 @@ class IntegrationController extends Controller
             \Storage::disk('local')->delete($testFile);
             
             if ($retrieved === $testContent) {
-                return response()->json(['status' => 'success', 'message' => 'Storage connection successful']);
+                return response()->json(['success' => true, 'message' => 'Storage connection successful']);
             } else {
-                return response()->json(['status' => 'error', 'message' => 'Storage test failed']);
+                return response()->json(['success' => false, 'message' => 'Storage test failed']);
             }
         } catch (\Exception $e) {
-            return response()->json(['status' => 'error', 'message' => 'Storage connection failed: ' . $e->getMessage()]);
+            return response()->json(['success' => false, 'message' => 'Storage connection failed: ' . $e->getMessage()]);
         }
     }
 
@@ -91,12 +131,12 @@ class IntegrationController extends Controller
             $result = \DB::select('SELECT 1 as test');
             
             if ($result && $result[0]->test == 1) {
-                return response()->json(['status' => 'success', 'message' => 'Database connection successful']);
+                return response()->json(['success' => true, 'message' => 'Database connection successful']);
             } else {
-                return response()->json(['status' => 'error', 'message' => 'Database test failed']);
+                return response()->json(['success' => false, 'message' => 'Database test failed']);
             }
         } catch (\Exception $e) {
-            return response()->json(['status' => 'error', 'message' => 'Database connection failed: ' . $e->getMessage()]);
+            return response()->json(['success' => false, 'message' => 'Database connection failed: ' . $e->getMessage()]);
         }
     }
 
@@ -104,6 +144,12 @@ class IntegrationController extends Controller
     {
         return !empty(config('services.whatsapp.access_token')) && 
                !empty(config('services.whatsapp.phone_number_id'));
+    }
+
+    private function checkBaileysStatus()
+    {
+        return !empty(config('services.baileys.api_key')) && 
+               !empty(config('services.baileys.service_url'));
     }
 
     private function checkStorageStatus()

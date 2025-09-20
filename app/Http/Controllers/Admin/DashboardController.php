@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Models\Session;
 use App\Models\Exercise;
 use App\Models\Feedback;
+use App\Services\BaileysService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -34,14 +35,29 @@ class DashboardController extends Controller
             ->where('created_at', '>=', now()->subDays(30))
             ->groupBy(DB::raw('DATE(created_at)'))
             ->orderBy('date')
-            ->get();
+            ->get()
+            ->pluck('count', 'date')
+            ->toArray();
 
         // Get session activity data for chart
         $sessionActivity = Session::selectRaw('DATE(created_at) as date, COUNT(*) as count')
             ->where('created_at', '>=', now()->subDays(30))
             ->groupBy(DB::raw('DATE(created_at)'))
             ->orderBy('date')
-            ->get();
+            ->get()
+            ->pluck('count', 'date')
+            ->toArray();
+
+        // Get WhatsApp QR code if Baileys is enabled
+        $qrCode = null;
+        $baileysStatus = false;
+        if (config('services.baileys.enabled', false)) {
+            $baileysService = new BaileysService();
+            $baileysStatus = $baileysService->isAvailable();
+            if ($baileysStatus) {
+                $qrCode = $baileysService->getQrCode();
+            }
+        }
 
         return view('admin.dashboard', compact(
             'stats',
@@ -49,7 +65,9 @@ class DashboardController extends Controller
             'recentSessions',
             'recentFeedback',
             'userGrowth',
-            'sessionActivity'
+            'sessionActivity',
+            'qrCode',
+            'baileysStatus'
         ));
     }
 } 

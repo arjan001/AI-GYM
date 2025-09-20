@@ -111,8 +111,8 @@
                                 <div class="flex items-center">
                                     <div class="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center text-white text-sm font-medium mr-3">JD</div>
                                     <div>
-                                                                <p class="text-white font-medium">{{ $feedback->user->name }}</p>
-                        <p class="text-gray-400 text-sm">{{ $feedback->user->phone }}</p>
+                                        <p class="text-white font-medium">{{ $feedback->user->name ?? 'Unknown User' }}</p>
+                                        <p class="text-gray-400 text-sm">{{ $feedback->user->phone ?? 'N/A' }}</p>
                                     </div>
                                 </div>
                             </td>
@@ -162,8 +162,8 @@
                                 <div class="flex items-center">
                                     <div class="w-8 h-8 bg-purple-500 rounded-full flex items-center justify-center text-white text-sm font-medium mr-3">JS</div>
                                     <div>
-                                                                                 <p class="text-white font-medium">{{ $feedback->user->name }}</p>
-                                         <p class="text-gray-400 text-sm">{{ $feedback->user->phone }}</p>
+                                        <p class="text-white font-medium">{{ $feedback->user->name ?? 'Unknown User' }}</p>
+                                        <p class="text-gray-400 text-sm">{{ $feedback->user->phone ?? 'N/A' }}</p>
                                     </div>
                                 </div>
                             </td>
@@ -213,8 +213,8 @@
                                 <div class="flex items-center">
                                     <div class="w-8 h-8 bg-red-500 rounded-full flex items-center justify-center text-white text-sm font-medium mr-3">MJ</div>
                                     <div>
-                                        <p class="text-white font-medium">{{ $feedback->user->name }}</p>
-                                        <p class="text-gray-400 text-sm">{{ $feedback->user->phone }}</p>
+                                        <p class="text-white font-medium">{{ $feedback->user->name ?? 'Unknown User' }}</p>
+                                        <p class="text-gray-400 text-sm">{{ $feedback->user->phone ?? 'N/A' }}</p>
                                     </div>
                                 </div>
                             </td>

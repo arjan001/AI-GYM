@@ -13,9 +13,9 @@
             <div class="flex items-center justify-between">
                 <div>
                     <p class="text-sm font-medium text-gray-400">Total Users</p>
-                    <p class="text-3xl font-bold text-white">1,247</p>
+                    <p class="text-3xl font-bold text-white">{{ number_format($stats['total_users']) }}</p>
                     <p class="text-xs text-neon-green mt-1">
-                        <i class="fas fa-arrow-up"></i> +12% from last month
+                        <i class="fas fa-arrow-up"></i> {{ $stats['active_users'] }} active
                     </p>
                 </div>
                 <div class="w-12 h-12 bg-gradient-to-r from-neon-green to-neon-blue rounded-lg flex items-center justify-center">
@@ -29,9 +29,9 @@
             <div class="flex items-center justify-between">
                 <div>
                     <p class="text-sm font-medium text-gray-400">Active Sessions</p>
-                    <p class="text-3xl font-bold text-white">89</p>
+                    <p class="text-3xl font-bold text-white">{{ number_format($stats['total_sessions']) }}</p>
                     <p class="text-xs text-neon-blue mt-1">
-                        <i class="fas fa-clock"></i> 23 sessions today
+                        <i class="fas fa-check"></i> {{ $stats['completed_sessions'] }} completed
                     </p>
                 </div>
                 <div class="w-12 h-12 bg-gradient-to-r from-neon-blue to-neon-purple rounded-lg flex items-center justify-center">
@@ -45,9 +45,9 @@
             <div class="flex items-center justify-between">
                 <div>
                     <p class="text-sm font-medium text-gray-400">Total Exercises</p>
-                    <p class="text-3xl font-bold text-white">156</p>
+                    <p class="text-3xl font-bold text-white">{{ number_format($stats['total_exercises']) }}</p>
                     <p class="text-xs text-neon-orange mt-1">
-                        <i class="fas fa-plus"></i> 8 new this week
+                        <i class="fas fa-database"></i> In database
                     </p>
                 </div>
                 <div class="w-12 h-12 bg-gradient-to-r from-neon-orange to-neon-pink rounded-lg flex items-center justify-center">
@@ -61,9 +61,9 @@
             <div class="flex items-center justify-between">
                 <div>
                     <p class="text-sm font-medium text-gray-400">Avg. Feedback</p>
-                    <p class="text-3xl font-bold text-white">8.4</p>
+                    <p class="text-3xl font-bold text-white">{{ number_format($stats['total_feedback']) }}</p>
                     <p class="text-xs text-neon-pink mt-1">
-                        <i class="fas fa-star"></i> Excellent rating
+                        <i class="fas fa-comments"></i> User responses
                     </p>
                 </div>
                 <div class="w-12 h-12 bg-gradient-to-r from-neon-pink to-neon-purple rounded-lg flex items-center justify-center">
@@ -74,7 +74,7 @@
     </div>
 
     <!-- Charts Row -->
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <!-- User Activity Chart -->
         <div class="card rounded-xl p-6">
             <div class="flex items-center justify-between mb-6">
@@ -100,6 +100,54 @@
                 <canvas id="sessionChart"></canvas>
             </div>
         </div>
+
+        <!-- WhatsApp QR Code -->
+        <div class="card rounded-xl p-6">
+            <div class="flex items-center justify-between mb-6">
+                <h3 class="text-lg font-semibold text-white">WhatsApp Connection</h3>
+                <div class="flex items-center space-x-2">
+                    <div class="w-2 h-2 {{ $baileysStatus ? 'bg-neon-green' : 'bg-red-500' }} rounded-full animate-pulse"></div>
+                    <span class="text-xs {{ $baileysStatus ? 'text-neon-green' : 'text-red-400' }}">
+                        {{ $baileysStatus ? 'Connected' : 'Disconnected' }}
+                    </span>
+                </div>
+            </div>
+            
+            @if($baileysStatus && $qrCode)
+                <div class="text-center">
+                    <div class="bg-white p-4 rounded-lg inline-block mb-4">
+                        <img src="data:image/png;base64,{{ $qrCode }}" alt="WhatsApp QR Code" class="w-48 h-48 mx-auto">
+                    </div>
+                    <p class="text-sm text-gray-400 mb-4">
+                        Scan this QR code with WhatsApp to connect your bot
+                    </p>
+                    <button onclick="refreshQRCode()" class="btn-primary px-4 py-2 rounded-lg text-sm">
+                        <i class="fas fa-sync-alt mr-2"></i>
+                        Refresh QR Code
+                    </button>
+                </div>
+            @elseif($baileysStatus)
+                <div class="text-center py-8">
+                    <div class="w-16 h-16 bg-neon-green/20 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <i class="fas fa-check text-neon-green text-2xl"></i>
+                    </div>
+                    <p class="text-white font-medium mb-2">WhatsApp Connected</p>
+                    <p class="text-sm text-gray-400">Your bot is ready to receive messages</p>
+                </div>
+            @else
+                <div class="text-center py-8">
+                    <div class="w-16 h-16 bg-red-500/20 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <i class="fas fa-exclamation-triangle text-red-400 text-2xl"></i>
+                    </div>
+                    <p class="text-white font-medium mb-2">Service Unavailable</p>
+                    <p class="text-sm text-gray-400">Baileys service is not running</p>
+                    <a href="{{ route('admin.settings.index') }}" class="btn-primary px-4 py-2 rounded-lg text-sm mt-4 inline-block">
+                        <i class="fas fa-cog mr-2"></i>
+                        Check Settings
+                    </a>
+                </div>
+            @endif
+        </div>
     </div>
 
     <!-- Recent Activity & Quick Actions -->
@@ -111,38 +159,25 @@
                 <a href="{{ route('admin.users.index') }}" class="text-neon-blue text-sm hover:underline">View All</a>
             </div>
             <div class="space-y-4">
+                @forelse($recentUsers as $user)
                 <div class="flex items-center space-x-3 p-3 rounded-lg hover:bg-gray-800/50 transition-colors">
                     <div class="w-10 h-10 bg-gradient-to-r from-neon-green to-neon-blue rounded-full flex items-center justify-center">
                         <i class="fas fa-user text-white"></i>
                     </div>
                     <div class="flex-1">
-                        <p class="text-sm font-medium text-white">{{ $recentUsers->first()->name ?? 'No users yet' }}</p>
-                        <p class="text-xs text-gray-400">Joined 2 hours ago</p>
+                        <p class="text-sm font-medium text-white">{{ $user->name }}</p>
+                        <p class="text-xs text-gray-400">Joined {{ $user->created_at->diffForHumans() }}</p>
                     </div>
-                    <span class="px-2 py-1 text-xs bg-neon-green/20 text-neon-green rounded-full">New</span>
+                    <span class="px-2 py-1 text-xs {{ $user->is_active ? 'bg-neon-green/20 text-neon-green' : 'bg-gray-600/20 text-gray-400' }} rounded-full">
+                        {{ $user->is_active ? 'Active' : 'Inactive' }}
+                    </span>
                 </div>
-                
-                <div class="flex items-center space-x-3 p-3 rounded-lg hover:bg-gray-800/50 transition-colors">
-                    <div class="w-10 h-10 bg-gradient-to-r from-neon-purple to-neon-pink rounded-full flex items-center justify-center">
-                        <i class="fas fa-user text-white"></i>
-                    </div>
-                    <div class="flex-1">
-                        <p class="text-sm font-medium text-white">Sarah Wilson</p>
-                        <p class="text-xs text-gray-400">Completed session</p>
-                    </div>
-                    <span class="px-2 py-1 text-xs bg-neon-blue/20 text-neon-blue rounded-full">Active</span>
+                @empty
+                <div class="text-center py-8">
+                    <i class="fas fa-users text-gray-500 text-3xl mb-2"></i>
+                    <p class="text-gray-400">No users yet</p>
                 </div>
-                
-                <div class="flex items-center space-x-3 p-3 rounded-lg hover:bg-gray-800/50 transition-colors">
-                    <div class="w-10 h-10 bg-gradient-to-r from-neon-orange to-neon-green rounded-full flex items-center justify-center">
-                        <i class="fas fa-user text-white"></i>
-                    </div>
-                    <div class="flex-1">
-                        <p class="text-sm font-medium text-white">Mike Johnson</p>
-                        <p class="text-xs text-gray-400">Updated profile</p>
-                    </div>
-                    <span class="px-2 py-1 text-xs bg-neon-orange/20 text-neon-orange rounded-full">Updated</span>
-                </div>
+                @endforelse
             </div>
         </div>
 
@@ -229,18 +264,18 @@
 const userCtx = document.getElementById('userActivityChart').getContext('2d');
 new Chart(userCtx, {
     type: 'line',
-    data: {
-        labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
-        datasets: [{
-            label: 'Active Users',
-            data: [65, 78, 90, 85, 95, 88, 92],
-            borderColor: '#00d4ff',
-            backgroundColor: 'rgba(0, 212, 255, 0.1)',
-            borderWidth: 3,
-            fill: true,
-            tension: 0.4
-        }]
-    },
+            data: {
+            labels: {!! json_encode(array_keys($userGrowth)) !!},
+            datasets: [{
+                label: 'User Growth',
+                data: {!! json_encode(array_values($userGrowth)) !!},
+                borderColor: '#00d4ff',
+                backgroundColor: 'rgba(0, 212, 255, 0.1)',
+                borderWidth: 3,
+                fill: true,
+                tension: 0.4
+            }]
+        },
     options: {
         responsive: true,
         maintainAspectRatio: false,
@@ -275,18 +310,18 @@ new Chart(userCtx, {
 const sessionCtx = document.getElementById('sessionChart').getContext('2d');
 new Chart(sessionCtx, {
     type: 'doughnut',
-    data: {
-        labels: ['Completed', 'In Progress', 'Skipped'],
-        datasets: [{
-            data: [75, 15, 10],
-            backgroundColor: [
-                '#10b981',
-                '#00d4ff',
-                '#f59e0b'
-            ],
-            borderWidth: 0
-        }]
-    },
+            data: {
+            labels: {!! json_encode(array_keys($sessionActivity)) !!},
+            datasets: [{
+                data: {!! json_encode(array_values($sessionActivity)) !!},
+                backgroundColor: [
+                    '#10b981',
+                    '#00d4ff',
+                    '#f59e0b'
+                ],
+                borderWidth: 0
+            }]
+        },
     options: {
         responsive: true,
         maintainAspectRatio: false,
@@ -301,6 +336,28 @@ new Chart(sessionCtx, {
         }
     }
 });
+
+// Refresh QR Code function
+function refreshQRCode() {
+    // Reload the page to get fresh QR code
+    window.location.reload();
+}
+
+// Auto-refresh QR code every 30 seconds if QR code is displayed
+@if($baileysStatus && $qrCode)
+setInterval(function() {
+    // Check if we still need QR code (not connected)
+    fetch('/admin/dashboard')
+        .then(response => response.text())
+        .then(html => {
+            // Simple check - if the page still shows QR code, reload
+            if (html.includes('data:image/png;base64,')) {
+                window.location.reload();
+            }
+        })
+        .catch(error => console.log('QR refresh check failed:', error));
+}, 30000);
+@endif
 </script>
 @endpush
 @endsection 

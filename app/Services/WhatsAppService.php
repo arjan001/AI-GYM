@@ -9,16 +9,25 @@ use App\Models\Exercise;
 use App\Models\PlanTemplate;
 use App\Services\SessionEngine;
 use App\Services\MessageTemplates;
+use App\Services\BaileysService;
+use App\Services\WhatsAppBusinessApiService;
+use App\Services\AIImageService;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 
 class WhatsAppService
 {
     protected $sessionEngine;
+    protected $baileysService;
+    protected $whatsappApiService;
+    protected $aiImageService;
     
-    public function __construct(SessionEngine $sessionEngine)
+    public function __construct(SessionEngine $sessionEngine, BaileysService $baileysService, WhatsAppBusinessApiService $whatsappApiService, AIImageService $aiImageService)
     {
         $this->sessionEngine = $sessionEngine;
+        $this->baileysService = $baileysService;
+        $this->whatsappApiService = $whatsappApiService;
+        $this->aiImageService = $aiImageService;
     }
     
     /**
@@ -129,6 +138,8 @@ class WhatsAppService
                 return $this->handlePlanPreviewState($user, $state, $message);
             case 'in_session':
                 return $this->handleInSessionState($user, $state, $message);
+            case 'exercise_image_generation':
+                return $this->handleExerciseImageGenerationState($user, $state, $message);
             case 'ask_feedback':
                 return $this->handleAskFeedbackState($user, $state, $message);
             case 'adapt_next':
@@ -424,8 +435,84 @@ class WhatsAppService
      */
     protected function handleInSessionState($user, $state, $message)
     {
-        // This will be handled by the session engine
-        return "Session in progress. Please complete the current exercise.";
+        // Check if user mentioned an exercise
+        $exerciseMentioned = $this->detectExerciseMention($message);
+        
+        if ($exerciseMentioned) {
+            // Check if user has uploaded a selfie
+            $selfiePath = $this->getUserSelfiePath($user);
+            
+            if ($selfiePath && $this->aiImageService->isAvailable()) {
+                // Generate AI exercise image
+                $state->state = 'exercise_image_generation';
+                $state->context = array_merge($state->context ?? [], [
+                    'exercise_mentioned' => $exerciseMentioned,
+                    'selfie_path' => $selfiePath
+                ]);
+                $state->state_changed_at = now();
+                
+                return "🎨 Generating a personalized exercise illustration for you! This will take a moment...";
+            } else {
+                return "💡 I can create a personalized exercise illustration for you! Please upload a selfie first by typing 'selfie' or 'photo'.";
+            }
+        }
+        
+        // Handle other session commands
+        if (in_array(strtolower(trim($message)), ['help', 'menu', 'options'])) {
+            return $this->getSessionHelpMessage($user->locale);
+        }
+        
+        if (in_array(strtolower(trim($message)), ['pause', 'stop', 'break'])) {
+            $state->state = 'paused';
+            $state->state_changed_at = now();
+            return "⏸️ Session paused. Type 'resume' to continue or 'menu' for options.";
+        }
+        
+        // Default session response
+        return "Session in progress. You can mention exercises like 'pushups', 'squats', or 'planks' for personalized illustrations!";
+    }
+    
+    /**
+     * Handle exercise image generation state
+     */
+    protected function handleExerciseImageGenerationState($user, $state, $message)
+    {
+        try {
+            $exerciseMentioned = $state->context['exercise_mentioned'] ?? null;
+            $selfiePath = $state->context['selfie_path'] ?? null;
+            
+            if (!$exerciseMentioned || !$selfiePath) {
+                $state->state = 'in_session';
+                $state->state_changed_at = now();
+                return "❌ Error generating image. Please try again.";
+            }
+            
+            // Generate AI image
+            $imageResult = $this->aiImageService->generateExerciseImage(
+                $exerciseMentioned,
+                $selfiePath,
+                $user->id
+            );
+            
+            if ($imageResult['success']) {
+                // Send the generated image via WhatsApp
+                $this->sendMedia($user->phone, $imageResult['image_url'], 'image', 
+                    "🎨 Here's your personalized {$exerciseMentioned} illustration!");
+                
+                $state->state = 'in_session';
+                $state->state_changed_at = now();
+                return "✅ Your personalized exercise illustration has been sent! Continue with your workout.";
+            } else {
+                $state->state = 'in_session';
+                $state->state_changed_at = now();
+                return "❌ Sorry, I couldn't generate the image right now. Please try again later.";
+            }
+        } catch (\Exception $e) {
+            Log::error('AI Image Generation Error: ' . $e->getMessage());
+            $state->state = 'in_session';
+            $state->state_changed_at = now();
+            return "❌ Error generating image. Please try again.";
+        }
     }
     
     /**
@@ -905,9 +992,130 @@ class WhatsAppService
                "Please try again or contact support if the problem persists.\n\n" .
                "Type *HELP* for assistance.";
     }
+
+    /**
+     * Send message using the appropriate WhatsApp service
+     */
+    public function sendMessage(string $phoneNumber, string $message, array $options = [])
+    {
+        // Check if Baileys is enabled and available
+        if (config('services.baileys.enabled', false) && $this->baileysService->isAvailable()) {
+            return $this->baileysService->sendMessage($phoneNumber, $message, $options);
+        }
+        
+        // Fallback to WhatsApp Business API
+        return $this->whatsappApiService->sendMessage($phoneNumber, $message, $options);
+    }
+
+    /**
+     * Send media using the appropriate WhatsApp service
+     */
+    public function sendMedia(string $phoneNumber, string $mediaUrl, string $caption = '', string $type = 'image')
+    {
+        // Check if Baileys is enabled and available
+        if (config('services.baileys.enabled', false) && $this->baileysService->isAvailable()) {
+            return $this->baileysService->sendMedia($phoneNumber, $mediaUrl, $caption, $type);
+        }
+        
+        // Fallback to WhatsApp Business API
+        return $this->whatsappApiService->sendMedia($phoneNumber, $mediaUrl, $type, ['caption' => $caption]);
+    }
     
     protected function updateConversationState($user, $state)
     {
         $state->save();
+    }
+    
+    /**
+     * Detect exercise mention in user message
+     */
+    protected function detectExerciseMention(string $message): ?string
+    {
+        $message = strtolower($message);
+        
+        // Common exercise keywords
+        $exerciseKeywords = [
+            'push up', 'pushup', 'push-ups',
+            'squat', 'squats',
+            'plank', 'planks',
+            'burpee', 'burpees',
+            'lunge', 'lunges',
+            'sit up', 'situp', 'sit-ups',
+            'pull up', 'pullup', 'pull-ups',
+            'dip', 'dips',
+            'mountain climber', 'mountain climbers',
+            'jumping jack', 'jumping jacks',
+            'crunch', 'crunches',
+            'deadlift', 'deadlifts',
+            'bench press', 'benchpress',
+            'overhead press', 'overheadpress',
+            'bicep curl', 'bicep curls',
+            'tricep extension', 'tricep extensions',
+            'shoulder press', 'shoulderpress',
+            'chest press', 'chestpress',
+            'leg press', 'legpress',
+            'calf raise', 'calf raises',
+            'glute bridge', 'glute bridges',
+            'wall sit', 'wall sits',
+            'high knee', 'high knees',
+            'butt kick', 'butt kicks',
+            'jumping squat', 'jumping squats',
+            'pike push up', 'pike pushup',
+            'diamond push up', 'diamond pushup',
+            'wide push up', 'wide pushup',
+            'incline push up', 'incline pushup',
+            'decline push up', 'decline pushup'
+        ];
+        
+        foreach ($exerciseKeywords as $exercise) {
+            if (strpos($message, $exercise) !== false) {
+                return $exercise;
+            }
+        }
+        
+        return null;
+    }
+    
+    /**
+     * Get user's latest selfie path
+     */
+    protected function getUserSelfiePath(User $user): ?string
+    {
+        $selfie = $user->selfieAssets()
+            ->whereNotNull('processed_url')
+            ->orderBy('created_at', 'desc')
+            ->first();
+            
+        if ($selfie && $selfie->processed_url) {
+            return $selfie->processed_url;
+        }
+        
+        return null;
+    }
+    
+    /**
+     * Get session help message based on locale
+     */
+    protected function getSessionHelpMessage(string $locale = 'en'): string
+    {
+        $messages = [
+            'en' => "💪 *Workout Session Help*\n\n" .
+                   "• Type an exercise name to get illustrated instructions\n" .
+                   "• Send 'help' for more options\n" .
+                   "• Send 'stop' to end your session\n\n" .
+                   "What exercise would you like to do?",
+            'es' => "💪 *Ayuda de Sesión de Entrenamiento*\n\n" .
+                   "• Escribe el nombre de un ejercicio para obtener instrucciones ilustradas\n" .
+                   "• Envía 'ayuda' para más opciones\n" .
+                   "• Envía 'parar' para terminar tu sesión\n\n" .
+                   "¿Qué ejercicio te gustaría hacer?",
+            'fr' => "💪 *Aide de Session d'Entraînement*\n\n" .
+                   "• Tapez un nom d'exercice pour obtenir des instructions illustrées\n" .
+                   "• Envoyez 'aide' pour plus d'options\n" .
+                   "• Envoyez 'arrêter' pour terminer votre session\n\n" .
+                   "Quel exercice aimeriez-vous faire?"
+        ];
+        
+        return $messages[$locale] ?? $messages['en'];
     }
 } 

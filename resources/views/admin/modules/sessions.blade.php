@@ -124,28 +124,39 @@
 
     <!-- Sessions Timeline -->
     <div class="space-y-4">
-        <!-- Session Item 1 - Active -->
-        <div class="card rounded-xl p-6 border-l-4 border-neon-green">
+        @forelse($sessions as $session)
+        <!-- Session Item -->
+        <div class="card rounded-xl p-6 border-l-4 {{ $session->status === 'active' ? 'border-neon-green' : ($session->status === 'completed' ? 'border-neon-blue' : 'border-gray-600') }}">
             <div class="flex items-start justify-between">
                 <div class="flex items-start space-x-4">
-                    <div class="w-12 h-12 bg-neon-green/20 rounded-lg flex items-center justify-center">
-                        <i class="fas fa-play text-neon-green"></i>
+                    <div class="w-12 h-12 {{ $session->status === 'active' ? 'bg-neon-green/20' : ($session->status === 'completed' ? 'bg-neon-blue/20' : 'bg-gray-600/20') }} rounded-lg flex items-center justify-center">
+                        <i class="fas {{ $session->status === 'active' ? 'fa-play text-neon-green' : ($session->status === 'completed' ? 'fa-check text-neon-blue' : 'fa-pause text-gray-400') }}"></i>
                     </div>
                     
                     <div class="flex-1">
                         <div class="flex items-center space-x-3 mb-2">
-                            <h3 class="text-lg font-semibold text-white">{{ $session->user->name }}'s Workout</h3>
-                            <span class="px-2 py-1 text-xs bg-neon-green/20 text-neon-green rounded-full">Active</span>
-                            <span class="px-2 py-1 text-xs bg-neon-blue/20 text-neon-blue rounded-full">Strength</span>
+                            <h3 class="text-lg font-semibold text-white">{{ $session->user->name ?? 'Unknown User' }}'s Workout</h3>
+                            <span class="px-2 py-1 text-xs {{ $session->status === 'active' ? 'bg-neon-green/20 text-neon-green' : ($session->status === 'completed' ? 'bg-neon-blue/20 text-neon-blue' : 'bg-gray-600/20 text-gray-400') }} rounded-full">{{ ucfirst($session->status) }}</span>
+                            <span class="px-2 py-1 text-xs bg-neon-blue/20 text-neon-blue rounded-full">{{ ucfirst($session->goal ?? 'General') }}</span>
                         </div>
                         
-                        <p class="text-gray-400 mb-3">Session started 15 minutes ago • Currently on exercise 3 of 8</p>
+                        <p class="text-gray-400 mb-3">
+                            Session {{ $session->status === 'completed' ? 'completed' : 'started' }} {{ $session->created_at->diffForHumans() }}
+                            @if($session->sessionSteps && $session->sessionSteps->count() > 0)
+                                • {{ $session->sessionSteps->count() }} exercises
+                            @endif
+                        </p>
                         
                         <div class="flex items-center space-x-6 text-sm text-gray-400">
-                            <span><i class="fas fa-clock mr-1"></i> 15:32 elapsed</span>
-                            <span><i class="fas fa-dumbbell mr-1"></i> 3/8 exercises</span>
-                            <span><i class="fas fa-heart mr-1"></i> 145 BPM avg</span>
-                            <span><i class="fas fa-fire mr-1"></i> 234 calories</span>
+                            @if($session->total_minutes)
+                                <span><i class="fas fa-clock mr-1"></i> {{ $session->total_minutes }} min</span>
+                            @endif
+                            @if($session->sessionSteps && $session->sessionSteps->count() > 0)
+                                <span><i class="fas fa-dumbbell mr-1"></i> {{ $session->sessionSteps->count() }} exercises</span>
+                            @endif
+                            @if($session->created_at)
+                                <span><i class="fas fa-calendar mr-1"></i> {{ $session->created_at->format('M d, Y') }}</span>
+                            @endif
                         </div>
                         
                         <!-- Progress Bar -->
@@ -376,29 +387,28 @@
         </div>
     </div>
 
+        @empty
+        <div class="text-center py-12">
+            <div class="w-16 h-16 bg-gray-700 rounded-full flex items-center justify-center mx-auto mb-4">
+                <i class="fas fa-dumbbell text-gray-400 text-2xl"></i>
+            </div>
+            <h3 class="text-lg font-semibold text-white mb-2">No Sessions Found</h3>
+            <p class="text-gray-400 mb-6">No workout sessions have been recorded yet.</p>
+            <a href="{{ route('admin.sessions.create') }}" class="inline-flex items-center px-4 py-2 bg-neon-blue text-white rounded-lg hover:bg-neon-blue/80 transition-colors">
+                <i class="fas fa-plus mr-2"></i>
+                Create First Session
+            </a>
+        </div>
+        @endforelse
+    </div>
+
     <!-- Pagination -->
     <div class="flex items-center justify-between">
         <div class="text-sm text-gray-400">
-            Showing 1 to 5 of 1,247 sessions
+            Showing {{ $sessions->firstItem() ?? 0 }} to {{ $sessions->lastItem() ?? 0 }} of {{ $sessions->total() }} sessions
         </div>
         
-        <div class="flex items-center space-x-2">
-            <button class="px-3 py-2 text-sm bg-gray-700 hover:bg-gray-600 rounded-lg text-gray-300 transition-colors">
-                Previous
-            </button>
-            
-            <button class="px-3 py-2 text-sm bg-neon-blue text-white rounded-lg">1</button>
-            <button class="px-3 py-2 text-sm bg-gray-700 hover:bg-gray-600 rounded-lg text-gray-300 transition-colors">2</button>
-            <button class="px-3 py-2 text-sm bg-gray-700 hover:bg-gray-600 rounded-lg text-gray-300 transition-colors">3</button>
-            
-            <span class="px-3 py-2 text-sm text-gray-400">...</span>
-            
-            <button class="px-3 py-2 text-sm bg-gray-700 hover:bg-gray-600 rounded-lg text-gray-300 transition-colors">250</button>
-            
-            <button class="px-3 py-2 text-sm bg-gray-700 hover:bg-gray-600 rounded-lg text-gray-300 transition-colors">
-                Next
-            </button>
-        </div>
+        {{ $sessions->links() }}
     </div>
 </div>
 @endsection 

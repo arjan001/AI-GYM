@@ -82,7 +82,7 @@
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-700">
-                    <!-- User Row 1 -->
+                    @forelse($users as $user)
                     <tr class="table-row">
                         <td class="px-6 py-4 whitespace-nowrap">
                             <div class="flex items-center space-x-3">
@@ -92,32 +92,34 @@
                                 </div>
                                 <div>
                                     <div class="text-sm font-medium text-white">{{ $user->name }}</div>
-                                    <div class="text-sm text-gray-400">@johndoe</div>
+                                    <div class="text-sm text-gray-400">{{ $user->username ?? '@' . strtolower(str_replace(' ', '', $user->name)) }}</div>
                                 </div>
                             </div>
                         </td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">+1 234 567 8900</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">{{ $user->phone ?? 'N/A' }}</td>
                         <td class="px-6 py-4 whitespace-nowrap">
-                            <span class="px-2 py-1 text-xs bg-neon-blue/20 text-neon-blue rounded-full">Strength</span>
+                            <span class="px-2 py-1 text-xs bg-neon-blue/20 text-neon-blue rounded-full">{{ $user->goal ?? 'General' }}</span>
                         </td>
                         <td class="px-6 py-4 whitespace-nowrap">
                             <div class="flex items-center space-x-2">
                                 <div class="w-16 bg-gray-700 rounded-full h-2">
-                                    <div class="bg-neon-green h-2 rounded-full" style="width: 75%"></div>
+                                    <div class="bg-neon-green h-2 rounded-full" style="width: {{ min(100, ($user->activity_score ?? 0)) }}%"></div>
                                 </div>
-                                <span class="text-sm text-gray-300">7/10</span>
+                                <span class="text-sm text-gray-300">{{ $user->activity_score ?? 0 }}/100</span>
                             </div>
                         </td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">24</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">{{ $user->sessions_count ?? 0 }}</td>
                         <td class="px-6 py-4 whitespace-nowrap">
-                            <span class="px-2 py-1 text-xs bg-neon-green/20 text-neon-green rounded-full">Active</span>
+                            <span class="px-2 py-1 text-xs {{ $user->is_active ? 'bg-neon-green/20 text-neon-green' : 'bg-gray-600/20 text-gray-400' }} rounded-full">
+                                {{ $user->is_active ? 'Active' : 'Inactive' }}
+                            </span>
                         </td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">2 weeks ago</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">{{ $user->created_at->diffForHumans() }}</td>
                         <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                             <div class="flex items-center justify-end space-x-2">
-                                <button class="text-neon-blue hover:text-neon-blue/80 transition-colors">
+                                <a href="{{ route('admin.users.show', $user) }}" class="text-neon-blue hover:text-neon-blue/80 transition-colors">
                                     <i class="fas fa-eye"></i>
-                                </button>
+                                </a>
                                 <button class="text-neon-green hover:text-neon-green/80 transition-colors">
                                     <i class="fas fa-edit"></i>
                                 </button>
@@ -130,181 +132,33 @@
                             </div>
                         </td>
                     </tr>
-
-                    <!-- User Row 2 -->
-                    <tr class="table-row">
-                        <td class="px-6 py-4 whitespace-nowrap">
-                            <div class="flex items-center space-x-3">
-                                <input type="checkbox" class="rounded border-gray-600 bg-gray-700 text-neon-blue focus:ring-neon-blue">
-                                <div class="w-10 h-10 bg-gradient-to-r from-neon-purple to-neon-pink rounded-full flex items-center justify-center">
-                                    <i class="fas fa-user text-white"></i>
-                                </div>
-                                <div>
-                                    <div class="text-sm font-medium text-white">Sarah Wilson</div>
-                                    <div class="text-sm text-gray-400">@sarahw</div>
-                                </div>
-                            </div>
-                        </td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">+1 234 567 8901</td>
-                        <td class="px-6 py-4 whitespace-nowrap">
-                            <span class="px-2 py-1 text-xs bg-neon-pink/20 text-neon-pink rounded-full">Fat Loss</span>
-                        </td>
-                        <td class="px-6 py-4 whitespace-nowrap">
-                            <div class="flex items-center space-x-2">
-                                <div class="w-16 bg-gray-700 rounded-full h-2">
-                                    <div class="bg-neon-orange h-2 rounded-full" style="width: 60%"></div>
-                                </div>
-                                <span class="text-sm text-gray-300">6/10</span>
-                            </div>
-                        </td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">18</td>
-                        <td class="px-6 py-4 whitespace-nowrap">
-                            <span class="px-2 py-1 text-xs bg-neon-green/20 text-neon-green rounded-full">Active</span>
-                        </td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">1 month ago</td>
-                        <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                            <div class="flex items-center justify-end space-x-2">
-                                <button class="text-neon-blue hover:text-neon-blue/80 transition-colors">
-                                    <i class="fas fa-eye"></i>
-                                </button>
-                                <button class="text-neon-green hover:text-neon-green/80 transition-colors">
-                                    <i class="fas fa-edit"></i>
-                                </button>
-                                <button class="text-neon-orange hover:text-neon-orange/80 transition-colors">
-                                    <i class="fas fa-chart-line"></i>
-                                </button>
-                                <button class="text-red-400 hover:text-red-300 transition-colors">
-                                    <i class="fas fa-trash"></i>
-                                </button>
+                    @empty
+                    <tr>
+                        <td colspan="8" class="px-6 py-12 text-center">
+                            <div class="text-gray-400">
+                                <i class="fas fa-users text-4xl mb-4"></i>
+                                <p class="text-lg font-medium">No users found</p>
+                                <p class="text-sm">Start by adding your first user to the system.</p>
                             </div>
                         </td>
                     </tr>
-
-                    <!-- User Row 3 -->
-                    <tr class="table-row">
-                        <td class="px-6 py-4 whitespace-nowrap">
-                            <div class="flex items-center space-x-3">
-                                <input type="checkbox" class="rounded border-gray-600 bg-gray-700 text-neon-blue focus:ring-neon-blue">
-                                <div class="w-10 h-10 bg-gradient-to-r from-neon-orange to-neon-green rounded-full flex items-center justify-center">
-                                    <i class="fas fa-user text-white"></i>
-                                </div>
-                                <div>
-                                    <div class="text-sm font-medium text-white">Mike Johnson</div>
-                                    <div class="text-sm text-gray-400">@mikej</div>
-                                </div>
-                            </div>
-                        </td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">+1 234 567 8902</td>
-                        <td class="px-6 py-4 whitespace-nowrap">
-                            <span class="px-2 py-1 text-xs bg-neon-green/20 text-neon-green rounded-full">Mobility</span>
-                        </td>
-                        <td class="px-6 py-4 whitespace-nowrap">
-                            <div class="flex items-center space-x-2">
-                                <div class="w-16 bg-gray-700 rounded-full h-2">
-                                    <div class="bg-neon-blue h-2 rounded-full" style="width: 45%"></div>
-                                </div>
-                                <span class="text-sm text-gray-300">4/10</span>
-                            </div>
-                        </td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">12</td>
-                        <td class="px-6 py-4 whitespace-nowrap">
-                            <span class="px-2 py-1 text-xs bg-gray-600/20 text-gray-400 rounded-full">Inactive</span>
-                        </td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">3 months ago</td>
-                        <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                            <div class="flex items-center justify-end space-x-2">
-                                <button class="text-neon-blue hover:text-neon-blue/80 transition-colors">
-                                    <i class="fas fa-eye"></i>
-                                </button>
-                                <button class="text-neon-green hover:text-neon-green/80 transition-colors">
-                                    <i class="fas fa-edit"></i>
-                                </button>
-                                <button class="text-neon-orange hover:text-neon-orange/80 transition-colors">
-                                    <i class="fas fa-chart-line"></i>
-                                </button>
-                                <button class="text-red-400 hover:text-red-300 transition-colors">
-                                    <i class="fas fa-trash"></i>
-                                </button>
-                            </div>
-                        </td>
-                    </tr>
-
-                    <!-- User Row 4 -->
-                    <tr class="table-row">
-                        <td class="px-6 py-4 whitespace-nowrap">
-                            <div class="flex items-center space-x-3">
-                                <input type="checkbox" class="rounded border-gray-600 bg-gray-700 text-neon-blue focus:ring-neon-blue">
-                                <div class="w-10 h-10 bg-gradient-to-r from-neon-blue to-neon-purple rounded-full flex items-center justify-center">
-                                    <i class="fas fa-user text-white"></i>
-                                </div>
-                                <div>
-                                    <div class="text-sm font-medium text-white">Emma Davis</div>
-                                    <div class="text-sm text-gray-400">@emmad</div>
-                                </div>
-                            </div>
-                        </td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">+1 234 567 8903</td>
-                        <td class="px-6 py-4 whitespace-nowrap">
-                            <span class="px-2 py-1 text-xs bg-neon-orange/20 text-neon-orange rounded-full">Rehab</span>
-                        </td>
-                        <td class="px-6 py-4 whitespace-nowrap">
-                            <div class="flex items-center space-x-2">
-                                <div class="w-16 bg-gray-700 rounded-full h-2">
-                                    <div class="bg-neon-purple h-2 rounded-full" style="width: 30%"></div>
-                                </div>
-                                <span class="text-sm text-gray-300">3/10</span>
-                            </div>
-                        </td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">8</td>
-                        <td class="px-6 py-4 whitespace-nowrap">
-                            <span class="px-2 py-1 text-xs bg-neon-green/20 text-neon-green rounded-full">Active</span>
-                        </td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">1 week ago</td>
-                        <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                            <div class="flex items-center justify-end space-x-2">
-                                <button class="text-neon-blue hover:text-neon-blue/80 transition-colors">
-                                    <i class="fas fa-eye"></i>
-                                </button>
-                                <button class="text-neon-green hover:text-neon-green/80 transition-colors">
-                                    <i class="fas fa-edit"></i>
-                                </button>
-                                <button class="text-neon-orange hover:text-neon-orange/80 transition-colors">
-                                    <i class="fas fa-chart-line"></i>
-                                </button>
-                                <button class="text-red-400 hover:text-red-300 transition-colors">
-                                    <i class="fas fa-trash"></i>
-                                </button>
-                            </div>
-                        </td>
-                    </tr>
+                    @endforelse
                 </tbody>
             </table>
         </div>
     </div>
 
     <!-- Pagination -->
+    @if($users->hasPages())
     <div class="flex items-center justify-between">
         <div class="text-sm text-gray-400">
-            Showing 1 to 4 of 1,247 results
+            Showing {{ $users->firstItem() }} to {{ $users->lastItem() }} of {{ $users->total() }} results
         </div>
         
         <div class="flex items-center space-x-2">
-            <button class="px-3 py-2 text-sm bg-gray-700 hover:bg-gray-600 rounded-lg text-gray-300 transition-colors">
-                Previous
-            </button>
-            
-            <button class="px-3 py-2 text-sm bg-neon-blue text-white rounded-lg">1</button>
-            <button class="px-3 py-2 text-sm bg-gray-700 hover:bg-gray-600 rounded-lg text-gray-300 transition-colors">2</button>
-            <button class="px-3 py-2 text-sm bg-gray-700 hover:bg-gray-600 rounded-lg text-gray-300 transition-colors">3</button>
-            
-            <span class="px-3 py-2 text-sm text-gray-400">...</span>
-            
-            <button class="px-3 py-2 text-sm bg-gray-700 hover:bg-gray-600 rounded-lg text-gray-300 transition-colors">312</button>
-            
-            <button class="px-3 py-2 text-sm bg-gray-700 hover:bg-gray-600 rounded-lg text-gray-300 transition-colors">
-                Next
-            </button>
+            {{ $users->links() }}
         </div>
     </div>
+    @endif
 </div>
 @endsection 

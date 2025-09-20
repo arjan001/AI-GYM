@@ -38,9 +38,6 @@ Route::prefix('admin')->name('admin.')->group(function () {
     Route::resource('sessions', App\Http\Controllers\Admin\SessionController::class);
     Route::resource('media', App\Http\Controllers\Admin\MediaController::class);
     Route::get('/media/upload', [App\Http\Controllers\Admin\MediaController::class, 'upload'])->name('media.upload');
-    Route::post('/media/upload', [App\Http\Controllers\Admin\MediaController::class, 'store'])->name('media.store');
-    Route::get('/media/{media}/edit', [App\Http\Controllers\Admin\MediaController::class, 'edit'])->name('media.edit');
-    Route::put('/media/{media}', [App\Http\Controllers\Admin\MediaController::class, 'update'])->name('media.update');
     Route::delete('/media/selfie/{selfie}', [App\Http\Controllers\Admin\MediaController::class, 'destroySelfie'])->name('media.selfie.destroy');
     
     Route::get('/reports', [App\Http\Controllers\Admin\ReportController::class, 'index'])->name('reports.index');
@@ -57,6 +54,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
     
     Route::get('/integrations', [App\Http\Controllers\Admin\IntegrationController::class, 'index'])->name('integrations.index');
     Route::post('/integrations/test-whatsapp', [App\Http\Controllers\Admin\IntegrationController::class, 'testWhatsApp'])->name('integrations.test-whatsapp');
+    Route::post('/integrations/test-baileys', [App\Http\Controllers\Admin\IntegrationController::class, 'testBaileys'])->name('integrations.test-baileys');
     Route::post('/integrations/test-storage', [App\Http\Controllers\Admin\IntegrationController::class, 'testStorage'])->name('integrations.test-storage');
     Route::post('/integrations/test-database', [App\Http\Controllers\Admin\IntegrationController::class, 'testDatabase'])->name('integrations.test-database');
     
@@ -72,4 +70,12 @@ Route::prefix('admin')->name('admin.')->group(function () {
     Route::post('/notifications/{notification}/retry', [App\Http\Controllers\Admin\NotificationController::class, 'retry'])->name('notifications.retry');
     Route::post('/notifications/bulk-action', [App\Http\Controllers\Admin\NotificationController::class, 'bulkAction'])->name('notifications.bulk-action');
     Route::get('/notifications/export', [App\Http\Controllers\Admin\NotificationController::class, 'export'])->name('notifications.export');
+});
+
+// User Portal routes
+Route::prefix('me')->name('portal.')->group(function () {
+    Route::get('/', [App\Http\Controllers\Portal\UserPortalController::class, 'dashboard'])->name('dashboard');
+    Route::get('/profile', [App\Http\Controllers\Portal\UserPortalController::class, 'profile'])->name('profile');
+    Route::post('/profile', [App\Http\Controllers\Portal\UserPortalController::class, 'updateProfile'])->name('profile.update');
+    Route::get('/progress', [App\Http\Controllers\Portal\UserPortalController::class, 'progress'])->name('progress');
 });

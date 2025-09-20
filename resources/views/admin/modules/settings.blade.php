@@ -157,27 +157,64 @@
         <!-- Integrations Settings -->
         <div id="integrations-tab" class="tab-content hidden">
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <!-- WhatsApp Integration -->
+                <!-- WhatsApp Business API -->
                 <div class="bg-gray-700 rounded-lg p-6">
-                    <h3 class="text-xl font-semibold text-white mb-4">WhatsApp Integration</h3>
+                    <h3 class="text-xl font-semibold text-white mb-4">WhatsApp Business API</h3>
                     <div class="space-y-4">
                         <div>
-                            <label class="block text-sm font-medium text-gray-300 mb-2">Webhook URL</label>
-                            <input type="text" value="https://yourdomain.com/whatsapp/incoming" class="w-full bg-gray-600 border border-gray-500 rounded-lg px-3 py-2 text-white">
+                            <label class="block text-sm font-medium text-gray-300 mb-2">API URL</label>
+                            <input type="text" name="whatsapp_api_url" value="{{ config('services.whatsapp.api_url', '') }}" class="w-full bg-gray-600 border border-gray-500 rounded-lg px-3 py-2 text-white">
                         </div>
                         <div>
-                            <label class="block text-sm font-medium text-gray-300 mb-2">API Key</label>
-                            <input type="password" value="••••••••••••••••" class="w-full bg-gray-600 border border-gray-500 rounded-lg px-3 py-2 text-white">
+                            <label class="block text-sm font-medium text-gray-300 mb-2">Access Token</label>
+                            <input type="password" name="whatsapp_access_token" value="{{ config('services.whatsapp.access_token') ? '••••••••••••••••' : '' }}" class="w-full bg-gray-600 border border-gray-500 rounded-lg px-3 py-2 text-white">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-300 mb-2">Phone Number ID</label>
+                            <input type="text" name="whatsapp_phone_number_id" value="{{ config('services.whatsapp.phone_number_id', '') }}" class="w-full bg-gray-600 border border-gray-500 rounded-lg px-3 py-2 text-white">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-300 mb-2">Webhook Verify Token</label>
+                            <input type="text" name="whatsapp_verify_token" value="{{ config('services.whatsapp.verify_token', '') }}" class="w-full bg-gray-600 border border-gray-500 rounded-lg px-3 py-2 text-white">
                         </div>
                         <div class="flex items-center justify-between">
                             <span class="text-gray-300">Auto-reply enabled</span>
                             <label class="relative inline-flex items-center cursor-pointer">
-                                <input type="checkbox" checked class="sr-only peer">
+                                <input type="checkbox" name="whatsapp_auto_reply" checked class="sr-only peer">
                                 <div class="w-11 h-6 bg-gray-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
                             </label>
                         </div>
-                        <button class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg">
+                        <button type="button" onclick="testWhatsAppConnection()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg">
                             Test Connection
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Baileys Integration -->
+                <div class="bg-gray-700 rounded-lg p-6">
+                    <h3 class="text-xl font-semibold text-white mb-4">Baileys WhatsApp</h3>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-300 mb-2">Node.js Service URL</label>
+                            <input type="text" name="baileys_service_url" value="{{ config('services.baileys.service_url', 'http://localhost:3000') }}" class="w-full bg-gray-600 border border-gray-500 rounded-lg px-3 py-2 text-white">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-300 mb-2">API Key</label>
+                            <input type="password" name="baileys_api_key" value="{{ config('services.baileys.api_key') ? '••••••••••••••••' : '' }}" class="w-full bg-gray-600 border border-gray-500 rounded-lg px-3 py-2 text-white">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-300 mb-2">Session Name</label>
+                            <input type="text" name="baileys_session_name" value="{{ config('services.baileys.session_name', 'gym-coach') }}" class="w-full bg-gray-600 border border-gray-500 rounded-lg px-3 py-2 text-white">
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-gray-300">Use Baileys instead of Business API</span>
+                            <label class="relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" name="baileys_enabled" class="sr-only peer">
+                                <div class="w-11 h-6 bg-gray-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                            </label>
+                        </div>
+                        <button type="button" onclick="testBaileysConnection()" class="w-full bg-green-600 hover:bg-green-700 text-white font-medium py-2 px-4 rounded-lg">
+                            Test Baileys Connection
                         </button>
                     </div>
                 </div>
@@ -334,7 +371,7 @@
 
     <!-- Save Button -->
     <div class="flex justify-end">
-        <button class="bg-blue-600 hover:bg-blue-700 text-white font-medium py-3 px-6 rounded-lg">
+        <button type="button" onclick="saveSettings()" class="bg-blue-600 hover:bg-blue-700 text-white font-medium py-3 px-6 rounded-lg">
             Save Settings
         </button>
     </div>
@@ -359,6 +396,137 @@ function showTab(tabName) {
     // Add active class to clicked button
     event.target.classList.remove('bg-gray-700', 'text-gray-300');
     event.target.classList.add('bg-blue-600', 'text-white');
+}
+
+async function testWhatsAppConnection() {
+    const button = event.target;
+    const originalText = button.textContent;
+    button.textContent = 'Testing...';
+    button.disabled = true;
+    
+    try {
+        const response = await fetch('{{ route("admin.integrations.test-whatsapp") }}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+            }
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            button.textContent = '✓ Connected';
+            button.classList.remove('bg-blue-600', 'hover:bg-blue-700');
+            button.classList.add('bg-green-600');
+        } else {
+            button.textContent = '✗ Failed';
+            button.classList.remove('bg-blue-600', 'hover:bg-blue-700');
+            button.classList.add('bg-red-600');
+        }
+    } catch (error) {
+        button.textContent = '✗ Error';
+        button.classList.remove('bg-blue-600', 'hover:bg-blue-700');
+        button.classList.add('bg-red-600');
+    }
+    
+    setTimeout(() => {
+        button.textContent = originalText;
+        button.disabled = false;
+        button.classList.remove('bg-green-600', 'bg-red-600');
+        button.classList.add('bg-blue-600', 'hover:bg-blue-700');
+    }, 3000);
+}
+
+async function testBaileysConnection() {
+    const button = event.target;
+    const originalText = button.textContent;
+    button.textContent = 'Testing...';
+    button.disabled = true;
+    
+    try {
+        const response = await fetch('{{ route("admin.integrations.test-baileys") }}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+            }
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            button.textContent = '✓ Connected';
+            button.classList.remove('bg-green-600', 'hover:bg-green-700');
+            button.classList.add('bg-green-600');
+        } else {
+            button.textContent = '✗ Failed';
+            button.classList.remove('bg-green-600', 'hover:bg-green-700');
+            button.classList.add('bg-red-600');
+        }
+    } catch (error) {
+        button.textContent = '✗ Error';
+        button.classList.remove('bg-green-600', 'hover:bg-green-700');
+        button.classList.add('bg-red-600');
+    }
+    
+    setTimeout(() => {
+        button.textContent = originalText;
+        button.disabled = false;
+        button.classList.remove('bg-green-600', 'bg-red-600');
+        button.classList.add('bg-green-600', 'hover:bg-green-700');
+    }, 3000);
+}
+
+async function saveSettings() {
+    const button = event.target;
+    const originalText = button.textContent;
+    button.textContent = 'Saving...';
+    button.disabled = true;
+    
+    try {
+        const formData = new FormData();
+        
+        // Collect all form data
+        document.querySelectorAll('input[name], select[name]').forEach(input => {
+            if (input.type === 'checkbox') {
+                formData.append(input.name, input.checked ? '1' : '0');
+            } else {
+                formData.append(input.name, input.value);
+            }
+        });
+        
+        const response = await fetch('{{ route("admin.settings.update") }}', {
+            method: 'POST',
+            headers: {
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+            },
+            body: formData
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            button.textContent = '✓ Saved';
+            button.classList.remove('bg-blue-600', 'hover:bg-blue-700');
+            button.classList.add('bg-green-600');
+        } else {
+            button.textContent = '✗ Error';
+            button.classList.remove('bg-blue-600', 'hover:bg-blue-700');
+            button.classList.add('bg-red-600');
+        }
+    } catch (error) {
+        button.textContent = '✗ Error';
+        button.classList.remove('bg-blue-600', 'hover:bg-blue-700');
+        button.classList.add('bg-red-600');
+    }
+    
+    setTimeout(() => {
+        button.textContent = originalText;
+        button.disabled = false;
+        button.classList.remove('bg-green-600', 'bg-red-600');
+        button.classList.add('bg-blue-600', 'hover:bg-blue-700');
+    }, 3000);
 }
 </script>
 @endsection 

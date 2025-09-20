@@ -41,4 +41,12 @@ return [
         'webhook_url' => env('WHATSAPP_WEBHOOK_URL'),
     ],
 
+    'baileys' => [
+        'service_url' => env('BAILEYS_SERVICE_URL', 'http://localhost:3000'),
+        'api_key' => env('BAILEYS_API_KEY'),
+        'session_name' => env('BAILEYS_SESSION_NAME', 'gym-coach'),
+        'enabled' => env('BAILEYS_ENABLED', false),
+        'webhook_url' => env('BAILEYS_WEBHOOK_URL'),
+    ],
+
 ];

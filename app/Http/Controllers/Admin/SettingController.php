@@ -49,27 +49,26 @@ class SettingController extends Controller
 
     public function update(Request $request)
     {
-        $section = $request->get('section', 'general');
-        
-        switch ($section) {
-            case 'general':
-                $this->updateGeneralSettings($request);
-                break;
-            case 'whatsapp':
+        try {
+            // Handle WhatsApp Business API settings
+            if ($request->has('whatsapp_api_url')) {
                 $this->updateWhatsAppSettings($request);
-                break;
-            case 'notifications':
-                $this->updateNotificationSettings($request);
-                break;
-            case 'security':
-                $this->updateSecuritySettings($request);
-                break;
-            case 'backup':
-                $this->updateBackupSettings($request);
-                break;
-        }
+            }
+            
+            // Handle Baileys settings
+            if ($request->has('baileys_service_url')) {
+                $this->updateBaileysSettings($request);
+            }
+            
+            // Handle general settings
+            if ($request->has('system_name')) {
+                $this->updateGeneralSettings($request);
+            }
 
-        return redirect()->back()->with('success', 'Settings updated successfully!');
+            return response()->json(['success' => true, 'message' => 'Settings updated successfully!']);
+        } catch (\Exception $e) {
+            return response()->json(['success' => false, 'message' => 'Failed to update settings: ' . $e->getMessage()]);
+        }
     }
 
     private function updateGeneralSettings(Request $request)
@@ -89,14 +88,60 @@ class SettingController extends Controller
     private function updateWhatsAppSettings(Request $request)
     {
         $settings = $request->validate([
-            'access_token' => 'required|string',
-            'phone_number_id' => 'required|string',
-            'app_secret' => 'required|string',
-            'verify_token' => 'required|string',
-            'api_version' => 'required|string',
+            'whatsapp_api_url' => 'nullable|url',
+            'whatsapp_access_token' => 'nullable|string',
+            'whatsapp_phone_number_id' => 'nullable|string',
+            'whatsapp_verify_token' => 'nullable|string',
+            'whatsapp_auto_reply' => 'nullable|boolean',
         ]);
 
-        // Update WhatsApp settings logic
+        // Update .env file or config cache
+        $this->updateEnvFile([
+            'WHATSAPP_API_URL' => $settings['whatsapp_api_url'] ?? '',
+            'WHATSAPP_ACCESS_TOKEN' => $settings['whatsapp_access_token'] ?? '',
+            'WHATSAPP_PHONE_NUMBER_ID' => $settings['whatsapp_phone_number_id'] ?? '',
+            'WHATSAPP_VERIFY_TOKEN' => $settings['whatsapp_verify_token'] ?? '',
+        ]);
+    }
+
+    private function updateBaileysSettings(Request $request)
+    {
+        $settings = $request->validate([
+            'baileys_service_url' => 'nullable|url',
+            'baileys_api_key' => 'nullable|string',
+            'baileys_session_name' => 'nullable|string',
+            'baileys_enabled' => 'nullable|boolean',
+        ]);
+
+        // Update .env file or config cache
+        $this->updateEnvFile([
+            'BAILEYS_SERVICE_URL' => $settings['baileys_service_url'] ?? '',
+            'BAILEYS_API_KEY' => $settings['baileys_api_key'] ?? '',
+            'BAILEYS_SESSION_NAME' => $settings['baileys_session_name'] ?? '',
+            'BAILEYS_ENABLED' => $settings['baileys_enabled'] ? 'true' : 'false',
+        ]);
+    }
+
+    private function updateEnvFile(array $settings)
+    {
+        $envPath = base_path('.env');
+        
+        if (file_exists($envPath)) {
+            $envContent = file_get_contents($envPath);
+            
+            foreach ($settings as $key => $value) {
+                $pattern = "/^{$key}=.*/m";
+                $replacement = "{$key}={$value}";
+                
+                if (preg_match($pattern, $envContent)) {
+                    $envContent = preg_replace($pattern, $replacement, $envContent);
+                } else {
+                    $envContent .= "\n{$replacement}";
+                }
+            }
+            
+            file_put_contents($envPath, $envContent);
+        }
     }
 
     private function updateNotificationSettings(Request $request)
